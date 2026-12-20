@@ -178,6 +178,34 @@
   }
 
 
+  /* ── 휴대폰(좁은 화면): 카드를 한 줄로 쌓고 페이지 전체를 위아래로 넘김 ── */
+  @media (max-width: 640px) {
+    html, body { height: auto; overflow: auto; }
+    body { -webkit-overflow-scrolling: touch; }
+    #app { height: auto; min-height: 100%; padding: 24px 16px 30px; }
+    .main { flex-direction: column; flex: none; }
+    .left { flex: none; }
+    .date { font-size: 18px; }
+    #hm { font-size: 96px; letter-spacing: -3px; }
+    .clock-side { margin-left: 8px; padding-bottom: 8px; }
+    #sec { font-size: 24px; width: 34px; }
+    #ampm { font-size: 15px; }
+    #greet { font-size: 17px; margin-top: 10px; }
+    .tl { margin-top: 14px; }
+    .days { flex: none; height: auto; flex-direction: column; margin-top: 14px; }
+    .day { flex: none; overflow: visible; }
+    .day + .day { margin: 14px 0 0; }
+    .evs { flex: none; }
+    .scroll { overflow: visible; }
+    .scroll.more { -webkit-mask-image: none; mask-image: none; }
+    .memo { height: auto; margin-top: 14px; }
+    .mm { width: 100%; }
+    .right { width: auto; margin: 14px 0 0; flex: none; flex-direction: column; align-items: stretch; }
+    .wx { width: auto; }
+    .photo { flex: none; height: 420px; margin: 14px 0 0; }
+    .foot { margin-top: 16px; }
+  }
+
   /* ── 어두운 테마 ── */
   body.dark { --ink: #f5f5f7; --ink2: rgba(245,245,247,.70); --ink3: rgba(245,245,247,.42); --line: rgba(255,255,255,.08); background: #0b0d12; }
   body.dark .glass { background: rgba(28,30,38,.42); border-color: rgba(255,255,255,.10);
@@ -823,9 +851,9 @@
   function openSetup() { $('s-url').value = store('dash_url') || ''; $('s-token').value = store('dash_token') || ''; markTheme(); $('setup').className = 'show'; }
   function closeSetup() { $('setup').className = ''; }
   var pt = null, app = $('app');
-  app.addEventListener('touchstart', function () { pt = setTimeout(openSetup, 1200); }, false);
-  app.addEventListener('touchend', function () { clearTimeout(pt); }, false);
-  app.addEventListener('touchmove', function () { clearTimeout(pt); }, false);
+  app.addEventListener('touchstart', function () { pt = setTimeout(openSetup, 1200); }, { passive: true });
+  app.addEventListener('touchend', function () { clearTimeout(pt); }, { passive: true });
+  app.addEventListener('touchmove', function () { clearTimeout(pt); }, { passive: true });
   app.addEventListener('dblclick', openSetup, false);
   $('s-cancel').onclick = closeSetup;
   function markTheme() {
