@@ -254,7 +254,7 @@
     if (q.url) { store('dash_url', q.url); store('dash_demo', ''); }
     if (q.token) store('dash_token', q.token);
     if (q.demo) store('dash_demo', '1');
-    if (q.url || q.token || q.demo) try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    // 주소의 #설정은 지우지 않음: 이 주소 그대로 '홈 화면에 추가'하면 아이콘으로 열어도 연결이 유지됨
   })();
 
   /* ===== Apps Script 호출 (JSONP) ===== */
