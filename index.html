@@ -273,14 +273,14 @@
 
   <div class="foot">
     <span id="status"></span>
-    <span class="legend"><span><i style="background:#34c759"></i>성욱</span><span><i style="background:#ff9500"></i>우리 가족</span></span>
+    <span class="legend"><span><i style="background:#34c759"></i><b id="lg-me" style="font-weight:inherit">나</b></span><span><i style="background:#ff9500"></i><b id="lg-family" style="font-weight:inherit">가족</b></span></span>
   </div>
 </div>
 
 <div id="memo-edit">
   <div class="card">
     <h2>메모 쓰기</h2>
-    <textarea id="memo-text" maxlength="300" placeholder="예: 토요일 어린이집 준비물 챙기기"></textarea>
+    <textarea id="memo-text" maxlength="300" placeholder="예: 토요일 장보기 목록 정리"></textarea>
     <div class="btns">
       <button id="memo-cancel">취소</button>
       <button id="memo-save" style="background:#007aff;color:#fff">저장</button>
@@ -316,14 +316,16 @@
   'use strict';
 
   /* ===== 설정 ===== */
-  var LAT = 35.8714, LON = 128.6014;            // 대구
+  /* 집마다 다른 설정은 각자의 Apps Script(Code.gs의 CONFIG)에서 받아옴.
+   * 받기 전이나 연결 전에는 아래 기본값을 씀. */
+  var CFG = { me: '나', family: '가족', place: '서울', lat: 37.5665, lon: 126.9780, hide: '' };
   var CAL_EVERY = 10 * 60 * 1000;               // 일정 10분마다
   var WX_EVERY = 30 * 60 * 1000;                // 날씨 30분마다
   var PHOTO_EVERY = 20 * 1000;                  // 사진 20초마다 넘김
   var PHOTO_LIST_EVERY = 60 * 60 * 1000;        // 사진 목록 1시간마다
   var NEW_DAYS = 3;                             // 최근 3일 사진은 먼저 보여주고 NEW 표시
   var NIGHT_FROM = 1, NIGHT_TO = 6;             // 새벽 1시~아침 6시 화면 어둡게 (사진도 멈춤)
-  var HIDE = /학교\s*근무/;                     // 매일 반복되는 기본 근무시간은 숨김
+  var HIDE = null;                              // CONFIG.hide로 만든 '숨길 일정' 규칙
   var SAME_KEYS = ['출장', '육아시간', '초과근무', '비행', '연수', '조퇴'];
   var COLORS = { me: '#34c759', family: '#ff9500' };
   var TL_FROM = 6, TL_TO = 24;
@@ -470,7 +472,7 @@
   }
 
   function loadWeather() {
-    getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+    getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + CFG.lat + '&longitude=' + CFG.lon +
       '&current=temperature_2m,apparent_temperature,weather_code,is_day' +
       '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
@@ -503,14 +505,29 @@
   }
 
   /* ===== 일정 ===== */
-  function core(t) { return String(t || '').replace(/^\s*성욱\s*[·•\-]\s*/, ''); }
+  function reEsc(x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  var MEPREFIX = null;
+  // 제목 앞의 '내 이름 · '은 떼고 보여 줌 (예: '나 · 출장' → '출장')
+  function core(t) { t = String(t || ''); return MEPREFIX ? t.replace(MEPREFIX, '') : t; }
+
+  function applyConfig(c, fromServer) {
+    var old = CFG.lat + ',' + CFG.lon;
+    if (c) for (var k in CFG) if (c[k] != null && c[k] !== '') CFG[k] = c[k];
+    if (c && c.hide === '') CFG.hide = '';
+    var words = String(CFG.hide || '').split(/[,，]/).map(function (w) { return w.replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
+    HIDE = words.length ? new RegExp(words.map(function (w) { return reEsc(w).replace(/\s+/g, '\\s*'); }).join('|')) : null;
+    MEPREFIX = CFG.me ? new RegExp('^\\s*' + reEsc(CFG.me) + '\\s*[·•\\-]\\s*') : null;
+    $('lg-me').textContent = CFG.me; $('lg-family').textContent = CFG.family;
+    if (fromServer) { try { localStorage.setItem('dash_cfg', JSON.stringify(CFG)); } catch (e) {} }
+    if (fromServer && old !== CFG.lat + ',' + CFG.lon) loadWeather();   // 위치가 바뀌면 날씨 다시
+  }
   function keyOf(t) { for (var i = 0; i < SAME_KEYS.length; i++) if (t.indexOf(SAME_KEYS[i]) >= 0) return SAME_KEYS[i]; return core(t).replace(/\s/g, ''); }
 
   // 숨길 일정 빼고, 두 캘린더에 같은 시간·같은 종류로 들어간 일정은 한 줄로 합침
   function tidy(evs) {
     var out = [];
     evs.forEach(function (e) {
-      if (HIDE.test(e.title)) return;
+      if (HIDE && HIDE.test(e.title)) return;
       var dup = null;
       for (var i = 0; i < out.length; i++) {
         var o = out[i];
@@ -612,6 +629,7 @@
     renderMemos();
   }
   function showCal(data) {
+    if (data.config) applyConfig(data.config, true);
     if (data.memos) memos = data.memos;
     lastCal = data; render(data);
     setStatus('일정 ' + hm(data.updated ? +new Date(data.updated) : Date.now()) + ' 업데이트');
@@ -620,14 +638,14 @@
   function demoCal() {
     var t0 = midnight(0), t1 = midnight(1), H = 3600000;
     return { ok: true, updated: new Date().toISOString(), events: [
-      { cal: 'me', title: '성욱 · 학교 근무', start: t0 + 7.67 * H, end: t0 + 16.5 * H },
-      { cal: 'family', title: '비행 · 101/102', start: t0 + 6.5 * H, end: t0 + 15.92 * H, location: '대구(TAE) → 후쿠오카(FUK) → 대구(TAE)' },
+      { cal: 'me', title: '팀 회의', start: t0 + 10 * H, end: t0 + 11 * H, location: '3층 회의실' },
+      { cal: 'family', title: '수영 수업', start: t0 + 16 * H, end: t0 + 17 * H, location: '동네 수영장' },
       { cal: 'family', title: '가족 저녁', start: t0 + 18.5 * H, end: t0 + 20 * H, location: '집' },
       { cal: 'me', title: '출장 · 연수원', start: t1 + 15 * H, end: t1 + 18 * H, location: '연수원' },
-      { cal: 'family', title: '성욱 · 출장 · 연수원', start: t1 + 15 * H, end: t1 + 18 * H, location: '연수원' },
-      { cal: 'family', title: '비행 · 663', start: t1 + 20.83 * H, end: t1 + 24.5 * H, location: '대구(TAE) → 타이베이(TPE)' }
+      { cal: 'family', title: '나 · 출장 · 연수원', start: t1 + 15 * H, end: t1 + 18 * H, location: '연수원' },
+      { cal: 'family', title: '여행 · 제주', start: t1 + 7 * H, end: t1 + 8.25 * H, location: '김포(GMP) → 제주(CJU)' }
     ], memos: memos.length ? memos : [
-      { id: 'd1', text: '토요일 어린이집 준비물 챙기기', from: '아이패드', at: Date.now() - 864e5 },
+      { id: 'd1', text: '토요일 장보기 목록 정리', from: '아이패드', at: Date.now() - 864e5 },
       { id: 'd2', text: '분리수거 내놓기', from: '텔레그램', at: Date.now() - 3600000 }
     ] };
   }
@@ -777,7 +795,7 @@
       var first = !photos.length;
       photos = r.photos || [];
       refillQueue(); renderMemos();
-      if (!photos.length) photoEmpty('kidsnote 폴더에<br>아직 사진이 없어요');
+      if (!photos.length) photoEmpty('사진 폴더에<br>아직 사진이 없어요');
       else if (first) nextPhoto();
     }, function () { photoEmpty('사진 연결 실패'); });
   }
@@ -829,6 +847,7 @@
   };
 
   /* ===== 시작 ===== */
+  (function () { var c = null; try { c = JSON.parse(localStorage.getItem('dash_cfg') || 'null'); } catch (e) {} applyConfig(c, false); })();
   tick(); setInterval(tick, 1000);
   loadWeather(); setInterval(loadWeather, WX_EVERY);
   loadCal(); setInterval(loadCal, CAL_EVERY);
