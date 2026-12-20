@@ -65,7 +65,10 @@
   .day-h { display: flex; align-items: baseline; }
   .day-n { font-size: 23px; font-weight: 700; letter-spacing: -.3px; }
   .day-d { font-size: 14px; color: var(--ink3); margin-left: 8px; font-weight: 600; }
-  .day-wx { font-size: 14px; font-weight: 500; color: var(--ink2); margin-top: 4px; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .day-h { padding-bottom: 6px; }
+  .wx-tmr { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 14px; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .wx-tmr b { color: var(--ink); font-weight: 700; }
   .evs { list-style: none; flex: 1; min-height: 0; }
   /* 칸 안에서 손가락으로 위아래 넘기기 */
   .scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
@@ -235,12 +238,10 @@
       <div class="days">
         <div class="day glass">
           <div class="day-h"><span class="day-n">오늘</span><span class="day-d" id="d0-d"></span></div>
-          <div class="day-wx" id="d0-wx"></div>
           <ul class="evs scroll" id="d0"></ul>
         </div>
         <div class="day glass">
           <div class="day-h"><span class="day-n">내일</span><span class="day-d" id="d1-d"></span></div>
-          <div class="day-wx" id="d1-wx"></div>
           <ul class="evs scroll" id="d1"></ul>
         </div>
       </div>
@@ -258,6 +259,7 @@
           <div class="wx-meta"><div id="wx-desc">불러오는 중</div><div id="wx-range"></div></div>
         </div>
         <div class="hours" id="hours"></div>
+        <div class="wx-tmr" id="wx-tmr"></div>
       </div>
 
       <div class="photo glass" id="photo">
@@ -493,11 +495,10 @@
       }
       $('hours').innerHTML = html;
       renderMemos();
-      for (var d = 0; d < 2; d++) {
-        var dw = wmo(dl.weather_code[d], 1), p = dl.precipitation_probability_max[d];
-        $('d' + d + '-wx').textContent = dw[0] + ' ' + Math.round(dl.temperature_2m_min[d]) + '° / ' +
-          Math.round(dl.temperature_2m_max[d]) + '°' + (p >= 30 ? '  ☔ ' + p + '%' : '');
-      }
+      // 내일 날씨 한 줄 (날씨 카드 아래)
+      var tw = wmo(dl.weather_code[1], 1), tp = dl.precipitation_probability_max[1];
+      $('wx-tmr').innerHTML = '<span><b>내일</b> ' + tw[0] + ' ' + esc(tw[1]) + '</span><span>' + Math.round(dl.temperature_2m_min[1]) + '° / ' +
+        Math.round(dl.temperature_2m_max[1]) + '°' + (tp >= 30 ? ' · ☔ ' + tp + '%' : '') + '</span>';
     }, function () { $('wx-desc').textContent = '날씨 연결 실패'; });
   }
 
