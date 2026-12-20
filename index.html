@@ -66,7 +66,12 @@
   .day-n { font-size: 23px; font-weight: 700; letter-spacing: -.3px; }
   .day-d { font-size: 14px; color: var(--ink3); margin-left: 8px; font-weight: 600; }
   .day-wx { font-size: 14px; font-weight: 500; color: var(--ink2); margin-top: 4px; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
-  .evs { list-style: none; flex: 1; overflow: hidden; }
+  .evs { list-style: none; flex: 1; min-height: 0; }
+  /* 칸 안에서 손가락으로 위아래 넘기기 */
+  .scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  /* 아래에 내용이 더 있으면 끝을 살짝 흐리게 */
+  .scroll.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), rgba(0,0,0,0) 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), rgba(0,0,0,0) 100%); }
   .ev { display: flex; padding: 11px 0; }
   .ev + .ev { border-top: 1px solid var(--line); }
   .ev-dot { width: 4px; border-radius: 2px; margin-right: 12px; flex-shrink: 0; }
@@ -133,7 +138,7 @@
   .memo-h .day-n { font-size: 20px; }
   #memo-add { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--accent); background: rgba(255,255,255,.55);
     border: 1px solid rgba(255,255,255,.8); border-radius: 20px; padding: 6px 14px; -webkit-appearance: none; }
-  .memos { list-style: none; flex: 1; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; }
+  .memos { list-style: none; flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; }
   .mm { width: 50%; display: flex; align-items: flex-start; padding: 6px 10px 6px 0; min-width: 0; -webkit-transition: opacity .6s; transition: opacity .6s; }
   .mm.gone { opacity: 0; }
   .mm-chk, .mm-ic { width: 22px; height: 22px; flex-shrink: 0; margin-right: 9px; margin-top: 1px; }
@@ -231,18 +236,18 @@
         <div class="day glass">
           <div class="day-h"><span class="day-n">오늘</span><span class="day-d" id="d0-d"></span></div>
           <div class="day-wx" id="d0-wx"></div>
-          <ul class="evs" id="d0"></ul>
+          <ul class="evs scroll" id="d0"></ul>
         </div>
         <div class="day glass">
           <div class="day-h"><span class="day-n">내일</span><span class="day-d" id="d1-d"></span></div>
           <div class="day-wx" id="d1-wx"></div>
-          <ul class="evs" id="d1"></ul>
+          <ul class="evs scroll" id="d1"></ul>
         </div>
       </div>
 
       <div class="memo glass">
         <div class="memo-h"><span class="day-n">메모</span><button id="memo-add">＋ 쓰기</button></div>
-        <ul class="memos" id="memos"></ul>
+        <ul class="memos scroll" id="memos"></ul>
       </div>
     </div>
 
@@ -526,11 +531,44 @@
     return h + '시간' + (r >= 10 && h < 3 ? ' ' + r + '분' : '') + ' 후';
   }
 
+
+  /* ===== 칸 안 스크롤 =====
+   * 1분마다 화면을 다시 그려도 넘겨 둔 위치는 그대로 두고,
+   * 손을 뗀 지 90초가 지나면 맨 위로 천천히 돌아감 */
+  var SCROLL_BACK = 90 * 1000;
+  function updateMore(el) {
+    var more = el.scrollHeight - el.clientHeight - el.scrollTop > 4;
+    var c = el.className.replace(/\s*\bmore\b/g, '');
+    el.className = more ? c + ' more' : c;
+  }
+  function setList(el, html) {
+    var top = el.scrollTop;
+    el.innerHTML = html;
+    el.scrollTop = top;
+    updateMore(el);
+  }
+  ['d0', 'd1', 'memos'].forEach(function (id) {
+    var el = $(id), t = null;
+    el.addEventListener('scroll', function () {
+      updateMore(el);
+      clearTimeout(t);
+      t = setTimeout(function () { backToTop(el); }, SCROLL_BACK);
+    }, false);
+  });
+  function backToTop(el) {
+    var from = el.scrollTop, start = Date.now();
+    (function step() {
+      var k = Math.min(1, (Date.now() - start) / 600);
+      el.scrollTop = from * (1 - (1 - Math.pow(1 - k, 3)));
+      if (k < 1) setTimeout(step, 16); else updateMore(el);
+    })();
+  }
+
   function renderDay(idx, evs, dayStart) {
     var ul = $('d' + idx), now = Date.now(), dayEnd = dayStart + 864e5;
-    if (!evs.length) { ul.innerHTML = '<li class="empty">' + (idx === 0 ? '일정 없이<br>여유로운 하루' : '내일은<br>일정이 없어요') + '</li>'; return; }
+    if (!evs.length) { setList(ul, '<li class="empty">' + (idx === 0 ? '일정 없이<br>여유로운 하루' : '내일은<br>일정이 없어요') + '</li>'); return; }
     var nextMarked = false;
-    ul.innerHTML = evs.map(function (e) {
+    setList(ul, evs.map(function (e) {
       var cls = 'ev', pill = '';
       if (!e.allDay && idx === 0) {
         if (e.end <= now) cls += ' past';
@@ -542,7 +580,7 @@
       var sub = e.location && core(e.title).indexOf(e.location) < 0 ? '<div class="ev-sub">' + esc(route(e.location)) + '</div>' : '';
       return '<li class="' + cls + '"><span class="ev-dot" style="background:' + (COLORS[e.cal] || '#9aa6b8') + '"></span>' +
         '<div class="ev-body"><div class="ev-time">' + time + pill + '</div><div class="ev-title">' + esc(core(e.title)) + '</div>' + sub + '</div></li>';
-    }).join('');
+    }).join(''));
   }
 
   function renderTimeline(evs, dayStart) {
@@ -644,7 +682,7 @@
     }).join('') + autoMemos().map(function (a) {
       return '<li class="mm auto"><span class="mm-ic">' + a.ic + '</span><div class="mm-t">' + esc(a.text) + '<span class="mm-from">자동</span></div></li>';
     }).join('');
-    $('memos').innerHTML = html || '<li class="memo-empty">메모가 없어요. ＋ 쓰기로 남겨 보세요.</li>';
+    setList($('memos'), html || '<li class="memo-empty">메모가 없어요. ＋ 쓰기로 남겨 보세요.</li>');
   }
 
   function memoCall(params, after) {
