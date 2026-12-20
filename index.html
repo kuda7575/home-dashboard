@@ -227,7 +227,7 @@
   var PHOTO_EVERY = 20 * 1000;                  // 사진 20초마다 넘김
   var PHOTO_LIST_EVERY = 60 * 60 * 1000;        // 사진 목록 1시간마다
   var NEW_DAYS = 3;                             // 최근 3일 사진은 먼저 보여주고 NEW 표시
-  var NIGHT_FROM = 23, NIGHT_TO = 6;            // 밤 11시~아침 6시 화면 어둡게 (사진도 멈춤)
+  var NIGHT_FROM = 1, NIGHT_TO = 6;             // 새벽 1시~아침 6시 화면 어둡게 (사진도 멈춤)
   var HIDE = /학교\s*근무/;                     // 매일 반복되는 기본 근무시간은 숨김
   var SAME_KEYS = ['출장', '육아시간', '초과근무', '비행', '연수', '조퇴'];
   var COLORS = { me: '#6fe0aa', family: '#ff9f7a' };
@@ -241,7 +241,10 @@
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function midnight(off) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d.getTime(); }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
-  function isNight() { var h = new Date().getHours(); return h >= NIGHT_FROM || h < NIGHT_TO; }
+  function isNight() {   // 자정을 넘는 구간(23~6)과 안 넘는 구간(1~6) 모두 처리
+    var h = new Date().getHours();
+    return NIGHT_FROM < NIGHT_TO ? (h >= NIGHT_FROM && h < NIGHT_TO) : (h >= NIGHT_FROM || h < NIGHT_TO);
+  }
   function isDemo() { return !store('dash_url') && store('dash_demo') === '1'; }
 
   /* 주소 뒤 #url=…&token=… 으로도 한 번에 설정 가능 */
