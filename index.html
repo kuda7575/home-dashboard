@@ -42,8 +42,6 @@
   .date { font-size: 23px; font-weight: 600; color: var(--ink2); }
   .date b { font-weight: 700; color: var(--accent); }
   .clock { display: flex; align-items: flex-end; margin-top: 2px; line-height: .86; }
-  /* 큰 시계 숫자만 애플 시스템 글꼴(SF Pro). 애플 기기가 아니면 Pretendard로 나옴 */
-  #hm, #sec { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Pretendard", sans-serif; }
   #hm { font-size: 160px; font-weight: 200; letter-spacing: -6px; font-variant-numeric: tabular-nums; color: var(--ink); }
   .clock-side { margin-left: 12px; padding-bottom: 12px; }
   #sec { display: block; font-size: 32px; font-weight: 300; color: var(--ink3); font-variant-numeric: tabular-nums; width: 46px; }
@@ -128,13 +126,44 @@
   .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; }
   #status.err { color: #d70015; }
 
+
+  /* ── 메모 ── */
+  .memo { margin-top: 16px; height: 152px; flex-shrink: 0; padding: 14px 20px 12px; display: flex; flex-direction: column; overflow: hidden; }
+  .memo-h { display: flex; align-items: center; margin-bottom: 6px; }
+  .memo-h .day-n { font-size: 20px; }
+  #memo-add { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--accent); background: rgba(255,255,255,.55);
+    border: 1px solid rgba(255,255,255,.8); border-radius: 20px; padding: 6px 14px; -webkit-appearance: none; }
+  .memos { list-style: none; flex: 1; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; }
+  .mm { width: 50%; display: flex; align-items: flex-start; padding: 6px 10px 6px 0; min-width: 0; -webkit-transition: opacity .6s; transition: opacity .6s; }
+  .mm.gone { opacity: 0; }
+  .mm-chk, .mm-ic { width: 22px; height: 22px; flex-shrink: 0; margin-right: 9px; margin-top: 1px; }
+  .mm-chk { border-radius: 11px; border: 2px solid rgba(29,29,31,.28); background: transparent; padding: 0; font-size: 13px; font-weight: 800; color: #fff; line-height: 18px; -webkit-appearance: none; }
+  .mm-chk.on { background: #34c759; border-color: #34c759; }
+  .mm-ic { font-size: 17px; line-height: 22px; text-align: center; }
+  .mm-t { min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.35; word-break: keep-all; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .mm-from { display: block; font-size: 11px; font-weight: 600; color: var(--ink3); margin-top: 1px; }
+  .mm.auto .mm-t { font-weight: 500; color: var(--ink2); }
+  .memo-empty { font-size: 15px; font-weight: 500; color: var(--ink3); padding-top: 6px; }
+  body.dark #memo-add { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.12); }
+  body.dark .mm-chk { border-color: rgba(255,255,255,.35); }
+
+  /* 메모 쓰기 창 */
+  #memo-edit { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9; display: none; align-items: flex-start; justify-content: center;
+    padding-top: 90px; background: rgba(242,242,247,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  #memo-edit.show { display: flex; }
+  #memo-edit textarea { width: 100%; height: 120px; font-size: 20px; font-weight: 500; padding: 14px; border-radius: 14px; resize: none;
+    border: 1px solid rgba(29,29,31,.12); background: rgba(255,255,255,.95); color: var(--ink); font-family: inherit;
+    -webkit-user-select: text; user-select: text; -webkit-appearance: none; }
+  body.dark #memo-edit { background: rgba(6,8,12,.6); }
+  body.dark #memo-edit textarea { background: #0d1016; border-color: rgba(255,255,255,.12); }
+
   /* 세로 화면 */
   @media (orientation: portrait) {
     #app { padding: 36px 30px 20px; }
     .main { flex-direction: column; }
     .left { flex: none; }
     #hm { font-size: 136px; letter-spacing: -5px; }
-    .days { flex: none; height: 300px; }
+    .days { flex: none; height: 280px; }
     .right { width: auto; margin: 18px 0 0; flex: 1; flex-direction: row; min-height: 0; align-items: flex-start; }
     .wx { width: 300px; flex-shrink: 0; }
     .photo { margin: 0 0 0 16px; -webkit-align-self: stretch; align-self: stretch; }
@@ -210,6 +239,11 @@
           <ul class="evs" id="d1"></ul>
         </div>
       </div>
+
+      <div class="memo glass">
+        <div class="memo-h"><span class="day-n">메모</span><button id="memo-add">＋ 쓰기</button></div>
+        <ul class="memos" id="memos"></ul>
+      </div>
     </div>
 
     <div class="right">
@@ -233,6 +267,17 @@
   <div class="foot">
     <span id="status"></span>
     <span class="legend"><span><i style="background:#34c759"></i>성욱</span><span><i style="background:#ff9500"></i>우리 가족</span></span>
+  </div>
+</div>
+
+<div id="memo-edit">
+  <div class="card">
+    <h2>메모 쓰기</h2>
+    <textarea id="memo-text" maxlength="300" placeholder="예: 토요일 어린이집 준비물 챙기기"></textarea>
+    <div class="btns">
+      <button id="memo-cancel">취소</button>
+      <button id="memo-save" style="background:#007aff;color:#fff">저장</button>
+    </div>
   </div>
 </div>
 
@@ -423,6 +468,7 @@
       '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
       '&timezone=Asia%2FSeoul&forecast_days=3', function (j) {
+      lastWx = j;
       var c = j.current, dl = j.daily, w = wmo(c.weather_code, c.is_day);
       $('wx-icon').textContent = w[0];
       $('wx-temp').textContent = Math.round(c.temperature_2m) + '°';
@@ -441,6 +487,7 @@
           '</div><div class="hr-c">' + Math.round(j.hourly.temperature_2m[i]) + '°</div><div class="hr-p">' + (pp >= 30 ? pp + '%' : '') + '</div></div>';
       }
       $('hours').innerHTML = html;
+      renderMemos();
       for (var d = 0; d < 2; d++) {
         var dw = wmo(dl.weather_code[d], 1), p = dl.precipitation_probability_max[d];
         $('d' + d + '-wx').textContent = dw[0] + ' ' + Math.round(dl.temperature_2m_min[d]) + '° / ' +
@@ -516,13 +563,17 @@
   var lastCal = null;
   function setStatus(msg, err) { var s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
 
+  var tmrEvents = [];
   function render(data) {
     var d0 = midnight(0), d1 = midnight(1), d2 = midnight(2), all = data.events || [];
     var today = tidy(all.filter(function (e) { return e.start < d1 && e.end > d0; }));
     var tmr = tidy(all.filter(function (e) { return e.start < d2 && e.start >= d1; }));
+    tmrEvents = tmr;
     renderDay(0, today, d0); renderDay(1, tmr, d1); renderTimeline(today, d0);
+    renderMemos();
   }
   function showCal(data) {
+    if (data.memos) memos = data.memos;
     lastCal = data; render(data);
     setStatus('일정 ' + hm(data.updated ? +new Date(data.updated) : Date.now()) + ' 업데이트');
   }
@@ -536,6 +587,9 @@
       { cal: 'me', title: '출장 · 연수원', start: t1 + 15 * H, end: t1 + 18 * H, location: '연수원' },
       { cal: 'family', title: '성욱 · 출장 · 연수원', start: t1 + 15 * H, end: t1 + 18 * H, location: '연수원' },
       { cal: 'family', title: '비행 · 663', start: t1 + 20.83 * H, end: t1 + 24.5 * H, location: '대구(TAE) → 타이베이(TPE)' }
+    ], memos: memos.length ? memos : [
+      { id: 'd1', text: '토요일 어린이집 준비물 챙기기', from: '아이패드', at: Date.now() - 864e5 },
+      { id: 'd2', text: '분리수거 내놓기', from: '텔레그램', at: Date.now() - 3600000 }
     ] };
   }
 
@@ -550,6 +604,75 @@
       setStatus(err === 'unauthorized' ? '토큰이 맞지 않아요' : '일정 연결 실패 · 이전 내용 표시 중', true);
     });
   }
+
+
+  /* ===== 메모 ===== */
+  var memos = [], lastWx = null;
+
+  // 자동 메모: 날씨·일정·사진을 보고 그때그때 만듦 (시트에는 저장 안 함)
+  function autoMemos() {
+    var out = [], h = new Date().getHours();
+    if (lastWx && lastWx.daily) {
+      var dl = lastWx.daily, p0 = dl.precipitation_probability_max[0], p1 = dl.precipitation_probability_max[1];
+      var snow = function (c) { return c >= 71 && c <= 86 && c !== 80 && c !== 81 && c !== 82; };
+      if (h < 18 && p0 >= 50) out.push({ ic: snow(dl.weather_code[0]) ? '❄️' : '☔', text: '오늘 ' + (snow(dl.weather_code[0]) ? '눈' : '비') + ' 확률 ' + p0 + '% · 우산 챙기기' });
+      else if (p1 >= 50) out.push({ ic: snow(dl.weather_code[1]) ? '❄️' : '☔', text: '내일 ' + (snow(dl.weather_code[1]) ? '눈' : '비') + ' 확률 ' + p1 + '% · 우산 챙기기' });
+      var lo = Math.round(dl.temperature_2m_min[h < 18 ? 0 : 1]);
+      if (lo <= -5) out.push({ ic: '🧤', text: (h < 18 ? '오늘' : '내일') + ' 최저 ' + lo + '° · 따뜻하게 입기' });
+      var hi = Math.round(dl.temperature_2m_max[h < 18 ? 0 : 1]);
+      if (hi >= 33) out.push({ ic: '🥵', text: (h < 18 ? '오늘' : '내일') + ' 최고 ' + hi + '° · 물 챙기기' });
+    }
+    // 내일 첫 일정이 아침 8시 전이면 알려 줌
+    for (var i = 0; i < tmrEvents.length; i++) {
+      var e = tmrEvents[i];
+      if (e.allDay) continue;
+      if (new Date(e.start).getHours() < 8) out.push({ ic: '⏰', text: '내일 ' + hm(e.start) + ' ' + core(e.title) + ' · 일찍 준비' });
+      break;
+    }
+    // 오늘 날짜로 들어온 키즈노트 사진
+    var t = new Date(), key = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()), n = 0;
+    photos.forEach(function (p) { if (p.d === key) n++; });
+    if (n) out.push({ ic: '📷', text: '오늘 키즈노트 사진 ' + n + '장 도착' });
+    return out;
+  }
+
+  function shortDate(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function renderMemos() {
+    var html = memos.map(function (m) {
+      return '<li class="mm"><button class="mm-chk" data-id="' + esc(m.id) + '"></button><div class="mm-t">' + esc(m.text) +
+        '<span class="mm-from">' + esc(m.from || '') + (m.at ? ' · ' + shortDate(m.at) : '') + '</span></div></li>';
+    }).join('') + autoMemos().map(function (a) {
+      return '<li class="mm auto"><span class="mm-ic">' + a.ic + '</span><div class="mm-t">' + esc(a.text) + '<span class="mm-from">자동</span></div></li>';
+    }).join('');
+    $('memos').innerHTML = html || '<li class="memo-empty">메모가 없어요. ＋ 쓰기로 남겨 보세요.</li>';
+  }
+
+  function memoCall(params, after) {
+    if (isDemo() || !store('dash_url')) {   // 예시 모드: 이 화면에서만 바뀜
+      if (params.action === 'memo_add') memos.push({ id: 'l' + Date.now(), text: params.text, from: '아이패드', at: Date.now() });
+      if (params.action === 'memo_done') memos = memos.filter(function (m) { return m.id !== params.id; });
+      renderMemos(); if (after) after(true); return;
+    }
+    api(params, function (r) { memos = r.memos || []; renderMemos(); if (after) after(true); },
+      function () { setStatus('메모 저장 실패 · 다시 시도해 주세요', true); if (after) after(false); });
+  }
+
+  $('memos').addEventListener('click', function (e) {
+    var b = e.target;
+    if (!b || !b.className || String(b.className).indexOf('mm-chk') < 0 || b.className.indexOf(' on') >= 0) return;
+    b.className += ' on'; b.innerHTML = '✓';
+    var li = b.parentNode;
+    setTimeout(function () { li.className += ' gone'; }, 500);
+    setTimeout(function () { memoCall({ action: 'memo_done', id: b.getAttribute('data-id') }); }, 1100);
+  }, false);
+
+  $('memo-add').onclick = function () { $('memo-text').value = ''; $('memo-edit').className = 'show'; setTimeout(function () { $('memo-text').focus(); }, 50); };
+  $('memo-cancel').onclick = function () { $('memo-text').blur(); $('memo-edit').className = ''; };
+  $('memo-save').onclick = function () {
+    var t = $('memo-text').value.replace(/^\s+|\s+$/g, '');
+    $('memo-text').blur(); $('memo-edit').className = '';
+    if (t) memoCall({ action: 'memo_add', text: t, from: '아이패드' });
+  };
 
   /* ===== 사진 슬라이드쇼 ===== */
   var photos = [], queue = [], front = 'phA', photoBusy = false, shownOnce = false;
@@ -614,7 +737,7 @@
     api({ action: 'photos' }, function (r) {
       var first = !photos.length;
       photos = r.photos || [];
-      refillQueue();
+      refillQueue(); renderMemos();
       if (!photos.length) photoEmpty('kidsnote 폴더에<br>아직 사진이 없어요');
       else if (first) nextPhoto();
     }, function () { photoEmpty('사진 연결 실패'); });
