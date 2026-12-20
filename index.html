@@ -42,6 +42,8 @@
   .date { font-size: 23px; font-weight: 600; color: var(--ink2); }
   .date b { font-weight: 700; color: var(--accent); }
   .clock { display: flex; align-items: flex-end; margin-top: 2px; line-height: .86; }
+  /* 큰 시계 숫자만 애플 시스템 글꼴(SF Pro). 애플 기기가 아니면 Pretendard로 나옴 */
+  #hm, #sec { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Pretendard", sans-serif; }
   #hm { font-size: 160px; font-weight: 200; letter-spacing: -6px; font-variant-numeric: tabular-nums; color: var(--ink); }
   .clock-side { margin-left: 12px; padding-bottom: 12px; }
   #sec { display: block; font-size: 32px; font-weight: 300; color: var(--ink3); font-variant-numeric: tabular-nums; width: 46px; }
