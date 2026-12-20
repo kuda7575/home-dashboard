@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="우리집">
 <meta name="theme-color" content="#f2f2f7">
+<meta name="build" content="20261220-2246">
 <title>우리집 대시보드</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
@@ -179,7 +180,7 @@
 
 
   /* ── 휴대폰(좁은 화면): 카드를 한 줄로 쌓고 페이지 전체를 위아래로 넘김 ── */
-  @media (max-width: 640px) {
+  @media (max-width: 640px), (max-height: 520px) {
     html, body { height: auto; overflow: auto; }
     body { -webkit-overflow-scrolling: touch; }
     #app { height: auto; min-height: 100%; padding: 24px 16px 30px; }
@@ -660,7 +661,7 @@
     if (data.config) applyConfig(data.config, true);
     if (data.memos) memos = data.memos;
     lastCal = data; render(data);
-    setStatus('일정 ' + hm(data.updated ? +new Date(data.updated) : Date.now()) + ' 업데이트');
+    setStatus('일정 ' + hm(data.updated ? +new Date(data.updated) : Date.now()) + ' 업데이트 · v' + BUILD.slice(4));
   }
 
   function demoCal() {
@@ -874,15 +875,33 @@
     closeSetup(); setStatus('불러오는 중…'); reloadAll();
   };
 
+
+  /* ===== 새 버전 자동 반영 =====
+   * 홈 화면 앱은 예전 페이지를 붙잡고 있을 때가 있어서,
+   * 새로 열 때와 30분마다 서버의 최신 버전을 확인하고 다르면 새 주소로 다시 엶 */
+  var BUILD = (document.querySelector('meta[name=build]') || {}).content || '';
+  function checkUpdate() {
+    var x = new XMLHttpRequest();
+    x.open('GET', location.pathname + '?check=' + Date.now(), true);
+    x.setRequestHeader('Cache-Control', 'no-cache');
+    x.onload = function () {
+      var m = /<meta name="build" content="([^"]+)"/.exec(x.responseText || '');
+      // 이미 그 버전 주소로 왔는데도 예전 페이지면 다시 돌지 않게 멈춤
+      if (m && BUILD && m[1] !== BUILD && location.search.indexOf('v=' + m[1]) < 0) location.replace(location.pathname + '?v=' + m[1] + location.hash);
+    };
+    x.send();
+  }
+
   /* ===== 시작 ===== */
   (function () { var c = null; try { c = JSON.parse(localStorage.getItem('dash_cfg') || 'null'); } catch (e) {} applyConfig(c, false); })();
   tick(); setInterval(tick, 1000);
+  setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 30 * 60 * 1000);
   loadWeather(); setInterval(loadWeather, WX_EVERY);
   loadCal(); setInterval(loadCal, CAL_EVERY);
   loadPhotos(); setInterval(loadPhotos, PHOTO_LIST_EVERY);
   setInterval(nextPhoto, PHOTO_EVERY);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { lastMin = -1; tick(); loadCal(); loadWeather(); }
+    if (!document.hidden) { lastMin = -1; tick(); loadCal(); loadWeather(); checkUpdate(); }
   }, false);
 })();
 </script>
