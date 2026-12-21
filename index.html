@@ -280,7 +280,7 @@
       </div>
 
       <div class="memo glass">
-        <div class="memo-h"><span class="day-n">메모</span><button id="memo-add">＋ 쓰기</button></div>
+        <div class="memo-h"><span class="day-n">메모</span><button id="pod-play" style="margin-left:auto;font-size:14px;font-weight:700;color:var(--accent);background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:6px 14px;cursor:pointer">▶ 음반가게</button><button id="memo-add">＋ 쓰기</button></div>
         <ul class="memos scroll" id="memos"></ul>
       </div>
     </div>
@@ -919,6 +919,36 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { lastMin = -1; tick(); loadCal(); loadWeather(); checkUpdate(); keepAwake(); }
   }, false);
+})();
+</script>
+<script>
+(function(){
+  var btn = document.getElementById('pod-play');
+  if (!btn) return;
+  var audio = new Audio();
+  var ready = false;
+  btn.addEventListener('click', function(){
+    if (ready) {
+      if (audio.paused) { audio.play(); btn.textContent = '⏸ 음반가게'; }
+      else { audio.pause(); btn.textContent = '▶ 음반가게'; }
+      return;
+    }
+    btn.textContent = '불러오는 중…';
+    fetch('https://feed.podbean.com/artshaker/feed.xml')
+      .then(function(r){ return r.text(); })
+      .then(function(x){
+        var doc = new DOMParser().parseFromString(x, 'text/xml');
+        var item = doc.querySelector('item');
+        var enc = item && item.querySelector('enclosure');
+        if (!enc) throw new Error('no episode');
+        audio.src = enc.getAttribute('url');
+        ready = true;
+        audio.play();
+        btn.textContent = '⏸ 음반가게';
+      })
+      .catch(function(){ btn.textContent = '▶ 음반가게'; });
+  });
+  audio.addEventListener('ended', function(){ btn.textContent = '▶ 음반가게'; });
 })();
 </script>
 </body>
